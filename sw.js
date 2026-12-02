@@ -1,5 +1,5 @@
 // Solo recursos públicos de la interfaz. Nunca almacenar menús, tokens ni respuestas API.
-const CACHE = "cnc-menu-pwa-v1.15.6";
+const CACHE = "cnc-menu-pwa-v1.15.7";
 const STATIC = ["./","./index.html","./styles.css","./app.js","./session.js","./pdf.js","./allergen-symbols.js","./manifest.webmanifest","./assets/icon.svg","./assets/menu_template_pdf.png"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(STATIC)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
