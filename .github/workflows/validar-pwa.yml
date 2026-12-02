@@ -20,6 +20,8 @@ jobs:
           node --check session.js
           node --check allergen-symbols.js
           node --check sw.js
+      - name: Probar gestión del calendario y fechas duplicadas
+        run: npm test
       - name: Verificar recursos sin credenciales
         run: |
           test -s index.html
