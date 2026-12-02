@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#184a8b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Menús CNC">
+  <meta name="description" content="Elaborador de menús del Club Náutico de Castilla. Piloto de pruebas.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="apple-touch-icon" href="./assets/icon-180.png">
+  <link rel="stylesheet" href="./styles.css">
+  <title>Generador de Menús CNC — Piloto</title>
+</head>
+<body>
+  <header class="topbar">
+    <img src="./assets/icon.svg" width="48" height="48" alt="">
+    <div><h1>Generador de Menús CNC</h1><p>Piloto web para iPhone · v1.15.3</p></div>
+  </header>
+  <main>
+    <div class="notice" role="status"><strong>Modo de pruebas.</strong> Puedes elaborar, previsualizar y compartir PDF. La publicación en la web del club está desactivada. No se guardan menús entre sesiones.</div>
+    <form id="menu-form" autocomplete="off">
+      <fieldset><legend>Fecha del menú</legend><label for="date">Fecha</label><input id="date" name="date" type="date" required></fieldset>
+      <fieldset><legend>Primeros platos</legend><div id="first-dishes"></div></fieldset>
+      <fieldset><legend>Segundos platos</legend><div id="second-dishes"></div></fieldset>
+      <fieldset><legend>Datos del cartel</legend>
+        <div class="two-col">
+          <label>Precio socio (€)<input id="member-price" type="number" step="0.01" min="0" value="14.00"></label>
+          <label>Precio no socio (€)<input id="nonmember-price" type="number" step="0.01" min="0" value="17.00"></label>
+        </div>
+        <label>Teléfono de reservas<input id="phone" type="tel" inputmode="tel" value=""></label>
+        <label>Representación de alérgenos<select id="allergen-mode"><option value="icons">Iconos (piloto)</option><option value="initials">Iniciales</option></select></label>
+      </fieldset>
+      <fieldset><legend>Menús preparados en esta sesión</legend>
+        <label class="inline"><input id="concatenate" type="checkbox" checked> Añadir varias fechas a un solo PDF</label>
+        <div id="prepared-list" aria-live="polite"><p class="muted">Todavía no hay menús preparados.</p></div>
+      </fieldset>
+      <div class="actions">
+        <button class="primary" type="submit" id="save-menu">Añadir menú</button>
+        <button type="button" id="preview">Vista previa</button>
+        <button type="button" id="reset-form">Nuevo formulario</button>
+      </div>
+    </form>
+    <p id="status" role="status" aria-live="polite"></p>
+  </main>
+  <dialog id="allergen-dialog">
+    <form method="dialog">
+      <h2>Seleccionar alérgenos</h2>
+      <p class="muted">Selecciona los alérgenos del plato. Consulta siempre la información real de ingredientes.</p>
+      <div id="allergen-options" class="allergen-grid"></div>
+      <div class="actions"><button type="submit" class="primary">Aceptar</button></div>
+    </form>
+  </dialog>
+  <dialog id="preview-dialog" class="preview-dialog">
+    <div class="preview-head">
+      <h2>Vista previa</h2>
+      <button id="close-preview" aria-label="Cerrar vista previa" type="button">Cerrar</button>
+    </div>
+    <div class="preview-tools">
+      <button type="button" id="zoom-out" aria-label="Reducir zoom">−</button>
+      <span id="zoom-value">100 %</span>
+      <button type="button" id="zoom-in" aria-label="Aumentar zoom">+</button>
+      <button type="button" id="share-pdf" class="primary">Compartir PDF</button>
+      <button type="button" id="download-pdf">Guardar PDF</button>
+      <button type="button" disabled title="Disponible tras validación y conexión con WordPress">Publicar en web (desactivado)</button>
+    </div>
+    <div id="preview-pages" class="preview-pages"></div>
+  </dialog>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

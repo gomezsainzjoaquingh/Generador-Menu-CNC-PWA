@@ -1,0 +1,199 @@
+import {ALLERGENS,MenuSession,newMenu,normalizeMenu,hasDishes} from "./session.js";
+import {renderMenus,canvasesToPDF,PDF_WIDTH} from "./pdf.js";
+
+const session=new MenuSession();
+const $=id=>document.getElementById(id);
+let draft=newMenu(new Date().toLocaleDateString("sv-SE"));
+let editingId=null,selected=null,renderedCanvases=[],currentPDF=null,zoom=0.36;
+const status=(message)=>{$("status").textContent=message};
+const dishGroups=[["first","firsts","firstAllergens"],["second","seconds","secondAllergens"]];
+const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function initializeRows(){
+  for(const [prefix] of dishGroups){
+    const container=$(prefix+"-dishes");
+    for(let i=0;i<3;i++){
+      const row=document.createElement("div");
+      row.className="dish-row";
+      row.innerHTML=`<input type="text" id="${prefix}-${i}" maxlength="160" placeholder="Plato ${i+1}" aria-label="Plato ${i+1}"><button type="button" class="allergen-trigger" data-group="${prefix}" data-index="${i}" aria-label="Alérgenos del plato ${i+1}">A 0</button>`;
+      container.appendChild(row);
+      const button=row.querySelector("button");
+      button.addEventListener("click",()=>{
+        if(suppressAllergenClick){suppressAllergenClick=false;return;}
+        openAllergens(prefix,i);
+      });
+    }
+  }
+}
+
+function updateTriggers(){
+  for(const [prefix,,field] of dishGroups){
+    for(let i=0;i<3;i++){
+      const selected=draft[field][i]||[];
+      const button=document.querySelector(`[data-group="${prefix}"][data-index="${i}"]`);
+      button.textContent=`A ${selected.length}`;
+      button.title=selected.map(n=>ALLERGENS[n][1]).join(", ")||"Seleccionar alérgenos";
+      button.setAttribute("aria-label",`Alérgenos seleccionados: ${selected.length}. ${button.title}`);
+    }
+  }
+}
+
+function loadDraft(menu){
+  draft=normalizeMenu(menu);
+  $("date").value=draft.date;
+  for(const [prefix,fields] of dishGroups){
+    draft[fields].forEach((value,i)=>{$(`${prefix}-${i}`).value=value});
+  }
+  $("member-price").value=String(draft.memberPrice);
+  $("nonmember-price").value=String(draft.nonMemberPrice);
+  $("phone").value=draft.phone;
+  updateTriggers();
+  $("save-menu").textContent=editingId?"Guardar modificaciones":"Añadir menú";
+}
+function collectDraft(){
+  draft.date=$("date").value;
+  draft.memberPrice=Number($("member-price").value);
+  draft.nonMemberPrice=Number($("nonmember-price").value);
+  draft.phone=$("phone").value.trim();
+  for(const [prefix,fields] of dishGroups){
+    draft[fields]=[0,1,2].map(i=>$(`${prefix}-${i}`).value);
+  }
+  return normalizeMenu(draft);
+}
+function formatDate(str){const d=new Date(str+"T12:00:00");return new Intl.DateTimeFormat("es-ES",{weekday:"short",day:"numeric",month:"2-digit",year:"numeric"}).format(d);}
+function renderList(){
+  const target=$("prepared-list");
+  const items=session.items;
+  if(!items.length){target.innerHTML='<p class="muted">Todavía no hay menús preparados.</p>';return;}
+  target.innerHTML="";
+  for(const menu of items){
+    const line=document.createElement("div");line.className="prepared-item";
+    const caption=document.createElement("span");caption.textContent=formatDate(menu.date);
+    const edit=document.createElement("button");edit.type="button";edit.textContent="Editar";
+    edit.addEventListener("click",()=>{editingId=menu.id;loadDraft(menu);window.scrollTo({top:0,behavior:"smooth"});status("Editando menú del "+formatDate(menu.date))});
+    const remove=document.createElement("button");remove.type="button";remove.textContent="Eliminar";
+    remove.addEventListener("click",()=>{if(window.confirm("¿Eliminar el menú del "+formatDate(menu.date)+"?")){session.remove(menu.id);if(editingId===menu.id)resetDraft();renderList();}});
+    line.append(caption,edit,remove);target.appendChild(line);
+  }
+}
+function resetDraft(){
+  editingId=null;
+  loadDraft(newMenu($("date").value||new Date().toLocaleDateString("sv-SE")));
+  status("");
+}
+function saveMenu(event){
+  event.preventDefault();
+  const menu=collectDraft();
+  if(!hasDishes(menu)){status("Introduce al menos un plato.");return;}
+  const clearOthers=!$("concatenate").checked;
+  if(clearOthers&&session.items.length&&!window.confirm("Se eliminarán los demás menús de esta sesión. ¿Continuar?"))return;
+  let outcome=session.save(menu,{clearOthers});
+  if(!outcome.saved){
+    if(!window.confirm("Ya existe un menú para "+formatDate(menu.date)+". ¿Quieres sustituirlo? Pulsa Cancelar para conservar ambos sin cambios.")) {
+      status("El menú anterior se conserva. Puedes editarlo desde la lista.");return;
+    }
+    outcome=session.save(menu,{replace:true});
+  }
+  editingId=null;resetDraft();renderList();status("Menú incorporado a esta sesión.");
+}
+function openAllergens(prefix,index){
+  selected={prefix,index};
+  const field=prefix==="first"?"firstAllergens":"secondAllergens";
+  const values=new Set(draft[field][index]);
+  $("allergen-options").innerHTML=ALLERGENS.map(([code,name],i)=>
+    `<label class="allergen-choice"><input type="checkbox" value="${i}" ${values.has(i)?"checked":""}><span><strong>${code}</strong> — ${escapeHTML(name)}</span></label>`).join("");
+  $("allergen-dialog").showModal();
+}
+$("allergen-dialog").addEventListener("close",()=>{
+  if(!selected)return;
+  const field=selected.prefix==="first"?"firstAllergens":"secondAllergens";
+  draft[field][selected.index]=[...$("allergen-options").querySelectorAll('input:checked')].map(e=>Number(e.value));
+  selected=null;updateTriggers();
+});
+// Copy allergens by dragging a badge to another badge (touch and mouse).
+let dragStart=null,suppressAllergenClick=false;
+document.addEventListener("pointerdown",event=>{
+  const button=event.target.closest(".allergen-trigger");
+  if(button)dragStart={button,time:Date.now(),x:event.clientX,y:event.clientY};
+});
+document.addEventListener("pointerup",event=>{
+  if(!dragStart)return;
+  const origin=dragStart;
+  dragStart=null;
+  const button=document.elementFromPoint(event.clientX,event.clientY)?.closest(".allergen-trigger");
+  if(!button||button===origin.button||Date.now()-origin.time<250)return;
+  const from=origin.button.dataset,to=button.dataset;
+  const sourceField=from.group==="first"?"firstAllergens":"secondAllergens";
+  const targetField=to.group==="first"?"firstAllergens":"secondAllergens";
+  draft[targetField][Number(to.index)]=[...draft[sourceField][Number(from.index)]];
+  suppressAllergenClick=true;
+  updateTriggers();status("Alérgenos copiados al plato de destino.");
+  setTimeout(()=>{suppressAllergenClick=false},100);
+});
+document.addEventListener("pointercancel",()=>{dragStart=null});
+function previewItems(){
+  const menu=collectDraft();
+  let items=session.items;
+  const index=items.findIndex(m=>m.id===menu.id);
+  if(index>=0){
+    if(items.some(m=>m.id!==menu.id&&m.date===menu.date))throw Error("La fecha ya está utilizada por otro menú. Guarda primero los cambios.");
+    items[index]=menu;
+  }else if(hasDishes(menu)){
+    const conflict=items.find(m=>m.date===menu.date);
+    if(conflict)throw Error("Ya existe un menú para esta fecha. Guárdalo y confirma si deseas sustituirlo.");
+    items.push(menu);
+  }
+  items.sort((a,b)=>a.date.localeCompare(b.date));
+  if(!items.length)throw Error("Introduce algún plato antes de previsualizar.");
+  return items;
+}
+function applyZoom(){
+  $("zoom-value").textContent=Math.round(zoom*100)+" %";
+  renderedCanvases.forEach(canvas=>{canvas.style.width=Math.round(PDF_WIDTH*zoom)+"px";canvas.style.height="auto"});
+}
+async function preview(){
+  $("preview").disabled=true;
+  try{
+    const menus=previewItems();
+    const mode=$("allergen-mode").value;
+    renderedCanvases=await renderMenus(menus,{mode});
+    const host=$("preview-pages");host.replaceChildren();
+    for(const canvas of renderedCanvases){canvas.className="preview-page";host.appendChild(canvas)}
+    currentPDF=canvasesToPDF(renderedCanvases);
+    zoom=Math.min(.85,Math.max(.32,(window.innerWidth-30)/PDF_WIDTH));
+    applyZoom();
+    $("preview-dialog").showModal();
+    status("");
+  }catch(e){status(e.message)}
+  finally{$("preview").disabled=false}
+}
+function download(){
+  if(!currentPDF)return;
+  const url=URL.createObjectURL(currentPDF);
+  const a=document.createElement("a");a.href=url;a.download="Menu_CNC_Piloto.pdf";document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+async function share(){
+  if(!currentPDF)return;
+  const file=new File([currentPDF],"Menu_CNC_Piloto.pdf",{type:"application/pdf"});
+  try{
+    if(navigator.canShare?.({files:[file]})){
+      await navigator.share({files:[file],title:"Menú CNC"});
+    }else{
+      download();
+      status("El navegador no admite compartir archivos; se ha preparado la descarga del PDF.");
+    }
+  }catch(error){if(error.name!=="AbortError")status("No se pudo compartir: "+error.message)}
+}
+initializeRows();loadDraft(draft);renderList();
+$("menu-form").addEventListener("submit",saveMenu);
+$("reset-form").addEventListener("click",()=>{if(window.confirm("¿Vaciar el formulario? Los menús añadidos a la sesión se conservarán."))resetDraft()});
+$("preview").addEventListener("click",preview);
+$("close-preview").addEventListener("click",()=>$("preview-dialog").close());
+$("zoom-out").addEventListener("click",()=>{zoom=Math.max(.25,zoom-.15);applyZoom()});
+$("zoom-in").addEventListener("click",()=>{zoom=Math.min(2.5,zoom+.15);applyZoom()});
+$("share-pdf").addEventListener("click",share);
+$("download-pdf").addEventListener("click",download);
+if("serviceWorker"in navigator&&location.protocol==="https:"){
+  navigator.serviceWorker.register("./sw.js").catch(()=>{});
+}
