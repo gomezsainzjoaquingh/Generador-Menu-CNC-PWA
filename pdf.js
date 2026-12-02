@@ -1,7 +1,7 @@
 import {ALLERGENS} from "./session.js";
+import {drawAllergenSymbol} from "./allergen-symbols.js";
 export const PDF_WIDTH=941, PDF_HEIGHT=1672;
 const BLUE="#184a8b";
-const fallbackSymbols=["♮","~","●","◀","◒","◕","▣","◉","♧","▮","⋮","SO₂","●","◡"];
 const fmtMoney=n=>Number(n).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
 function fitted(ctx,text,x,baseline,maxWidth,start=28,min=18,align="center",style="normal",family="Georgia"){
   let size=start;ctx.textAlign=align;ctx.textBaseline="alphabetic";ctx.fillStyle=BLUE;
@@ -15,8 +15,7 @@ function badge(ctx,id,x,y,width=30,initials=false){
     ctx.fillStyle="white";ctx.font="bold 11px Arial";ctx.textAlign="center";ctx.textBaseline="middle";
     ctx.fillText(ALLERGENS[id][0],x+width/2,y-h/2+5);
   } else {
-    ctx.fillStyle=BLUE;ctx.font="bold 22px Arial";ctx.textAlign="center";ctx.textBaseline="alphabetic";
-    ctx.fillText(fallbackSymbols[id],x+width/2,y);
+    drawAllergenSymbol(ctx,id,x+width/2,y-5,Math.min(width,26),BLUE);
   }
 }
 function roundedRect(ctx,x,y,w,h,r){
