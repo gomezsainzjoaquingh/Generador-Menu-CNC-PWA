@@ -1,0 +1,9 @@
+{
+  "name": "generador-menu-cnc-pwa-publica",
+  "version": "1.15.6",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}
