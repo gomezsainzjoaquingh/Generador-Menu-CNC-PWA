@@ -1,5 +1,6 @@
 import {ALLERGENS,MenuSession,newMenu,normalizeMenu,hasDishes} from "./session.js";
 import {renderMenus,canvasesToPDF,PDF_WIDTH} from "./pdf.js";
+import {allergenSymbolSVG} from "./allergen-symbols.js";
 
 const session=new MenuSession();
 const $=id=>document.getElementById(id);
@@ -50,7 +51,7 @@ function updateTriggers(){
     for(let i=0;i<3;i++){
       const selected=draft[field][i]||[];
       const button=document.querySelector(`[data-group="${prefix}"][data-index="${i}"]`);
-      button.textContent=`A ${selected.length}`;
+      button.innerHTML=selected.length?`<span class="allergen-count">${selected.length}</span><img src="${allergenSymbolSVG(selected[0],22)}" alt="" width="22" height="22">`:`<span class="allergen-count">0</span><span aria-hidden="true">♧</span>`;
       button.title=selected.map(n=>ALLERGENS[n][1]).join(", ")||"Seleccionar alérgenos";
       button.setAttribute("aria-label",`Alérgenos seleccionados: ${selected.length}. ${button.title}`);
     }
@@ -120,7 +121,7 @@ function openAllergens(prefix,index){
   const field=prefix==="first"?"firstAllergens":"secondAllergens";
   const values=new Set(draft[field][index]);
   $("allergen-options").innerHTML=ALLERGENS.map(([code,name],i)=>
-    `<label class="allergen-choice"><input type="checkbox" value="${i}" ${values.has(i)?"checked":""}><span><strong>${code}</strong> — ${escapeHTML(name)}</span></label>`).join("");
+    `<label class="allergen-choice"><input type="checkbox" value="${i}" ${values.has(i)?"checked":""}><img alt="" width="27" height="27" src="${allergenSymbolSVG(i,27)}"><span><strong>${code}</strong> — ${escapeHTML(name)}</span></label>`).join("");
   $("allergen-dialog").showModal();
 }
 $("allergen-dialog").addEventListener("close",()=>{
