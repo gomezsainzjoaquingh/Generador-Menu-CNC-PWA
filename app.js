@@ -10,6 +10,8 @@ const status=(message)=>{$("status").textContent=message};
 const dishGroups=[["first","firsts","firstAllergens"],["second","seconds","secondAllergens"]];
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
+const allergenWarningIcon = '<svg aria-hidden="true" focusable="false" width="23" height="23" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2.8 22 20.4H2L12 2.8Z" fill="#184a8b"/><path d="M12 8.2V14.6" stroke="white" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.2" fill="white"/></svg>';
+
 const SpeechAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
 let activeRecognition=null;
 function startDictation(prefix,index){
@@ -51,7 +53,7 @@ function updateTriggers(){
     for(let i=0;i<3;i++){
       const selected=draft[field][i]||[];
       const button=document.querySelector(`[data-group="${prefix}"][data-index="${i}"]`);
-      button.innerHTML=selected.length?`<span class="allergen-count">${selected.length}</span><img src="${allergenSymbolSVG(selected[0],22)}" alt="" width="22" height="22">`:`<span class="allergen-count">0</span><span aria-hidden="true">♧</span>`;
+      button.innerHTML=`${allergenWarningIcon}<span class="allergen-count">${selected.length}</span>`;
       button.title=selected.map(n=>ALLERGENS[n][1]).join(", ")||"Seleccionar alérgenos";
       button.setAttribute("aria-label",`Alérgenos seleccionados: ${selected.length}. ${button.title}`);
     }
