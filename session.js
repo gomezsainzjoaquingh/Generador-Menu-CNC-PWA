@@ -27,6 +27,20 @@ export function normalizeMenu(value) {
   clean.phone = String(value.phone??"").trim();
   return clean;
 }
+// Aumenta la fecha civil sin depender de la zona horaria o de cambios de horario.
+export function followingDate(isoDate, occupiedDates = []) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) throw Error("Fecha no válida.");
+  const [year,month,day]=isoDate.split("-").map(Number);
+  const input=new Date(Date.UTC(year,month-1,day));
+  if(input.toISOString().slice(0,10)!==isoDate)throw Error("Fecha no válida.");
+  const occupied=new Set(occupiedDates);
+  let next=new Date(input.getTime());
+  do {
+    next.setUTCDate(next.getUTCDate()+1);
+  } while (occupied.has(next.toISOString().slice(0,10)));
+  return next.toISOString().slice(0,10);
+}
+
 export function hasDishes(menu){
   return [...menu.firsts,...menu.seconds].some(s=>s.trim().length>0);
 }
