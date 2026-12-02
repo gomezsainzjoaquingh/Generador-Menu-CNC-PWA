@@ -25,3 +25,10 @@
 .preview-action:disabled svg{fill:#edf2f8}
 @media(min-width:700px){.preview-dialog{border-radius:8px;max-height:95dvh}.preview-shell{padding:10px}}
 @media(max-width:480px){.preview-pages{height:auto}.preview-dialog{height:100dvh}.preview-footer{gap:6px}}
+
+/* Cabecera del editor equivalente a activity_main.xml de Android */
+.topbar{background:#12396c;color:#fff;border-bottom:0;padding:14px 12px;gap:12px}
+.topbar img{width:62px;height:62px;object-fit:contain}
+.topbar h1{color:#fff;font-size:22px;font-weight:700;line-height:1.2}
+.topbar p{color:#fff;opacity:.85;font-size:13px;margin-top:3px}
+@media(max-width:480px){.topbar{padding:14px 12px}.topbar img{width:62px;height:62px}.topbar h1{font-size:20px}}
