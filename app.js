@@ -9,15 +9,34 @@ const status=(message)=>{$("status").textContent=message};
 const dishGroups=[["first","firsts","firstAllergens"],["second","seconds","secondAllergens"]];
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
+const SpeechAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+let activeRecognition=null;
+function startDictation(prefix,index){
+  const target=$(prefix+"-"+index);
+  if(!SpeechAPI){target.focus();status("El reconocimiento de voz web no está disponible en este navegador. Puedes utilizar el micrófono del teclado de iPhone para dictar el plato.");return;}
+  if(activeRecognition){activeRecognition.stop();activeRecognition=null;}
+  const recognition=new SpeechAPI();activeRecognition=recognition;
+  recognition.lang="es-ES";recognition.interimResults=false;recognition.continuous=false;recognition.maxAlternatives=1;
+  const button=document.querySelector('[data-mic="'+prefix+'-'+index+'"]');
+  button.setAttribute("aria-pressed","true");button.textContent="●";
+  recognition.onresult=event=>{
+    const result=event.results?.[0]?.[0]?.transcript?.trim();
+    if(result){target.value=(target.value.trim()?target.value.trim()+" ":"")+result;target.dispatchEvent(new Event("input",{bubbles:true}));status("Dictado incorporado al plato.");}
+  };
+  recognition.onerror=event=>{status(event.error==="not-allowed"?"Permiso de micrófono denegado. Revisa los permisos de Safari.":"No se pudo completar el dictado ("+event.error+"). Puedes utilizar el micrófono del teclado.");};
+  recognition.onend=()=>{if(activeRecognition===recognition)activeRecognition=null;button.textContent="🎙";button.setAttribute("aria-pressed","false");};
+  try{recognition.start();status("Escuchando. Dicta el plato en español…");}catch(e){button.textContent="🎙";status("No se pudo iniciar el dictado: "+e.message);}
+}
 function initializeRows(){
   for(const [prefix] of dishGroups){
     const container=$(prefix+"-dishes");
     for(let i=0;i<3;i++){
       const row=document.createElement("div");
       row.className="dish-row";
-      row.innerHTML=`<input type="text" id="${prefix}-${i}" maxlength="160" placeholder="Plato ${i+1}" aria-label="Plato ${i+1}"><button type="button" class="allergen-trigger" data-group="${prefix}" data-index="${i}" aria-label="Alérgenos del plato ${i+1}">A 0</button>`;
+      row.innerHTML=`<input type="text" id="${prefix}-${i}" maxlength="160" placeholder="Plato ${i+1}" aria-label="Plato ${i+1}"><button type="button" class="mic-trigger" data-mic="${prefix}-${i}" aria-label="Dictar plato ${i+1}" title="Dictar plato en español">🎙</button><button type="button" class="allergen-trigger" data-group="${prefix}" data-index="${i}" aria-label="Alérgenos del plato ${i+1}">A 0</button>`;
       container.appendChild(row);
-      const button=row.querySelector("button");
+      const button=row.querySelector(".allergen-trigger");
+      row.querySelector(".mic-trigger").addEventListener("click",()=>startDictation(prefix,i));
       button.addEventListener("click",()=>{
         if(suppressAllergenClick){suppressAllergenClick=false;return;}
         openAllergens(prefix,i);
