@@ -5,3 +5,6 @@
 .dish-row .allergen-trigger{display:flex;align-items:center;justify-content:center;gap:4px;min-width:57px;background:#f1f5fb}
 .allergen-count{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:20px;font-size:.81rem;font-weight:700;color:#17457b}
 .allergen-choice img{flex:none}
+
+.notice-warning{background:#fff5e3;border-left-color:#b36b10;color:#583800}
+.allergen-trigger svg{display:block;flex:none}
