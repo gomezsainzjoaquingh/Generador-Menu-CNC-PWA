@@ -1,4 +1,4 @@
-import {ALLERGENS,MenuSession,newMenu,normalizeMenu,hasDishes} from "./session.js";
+import {ALLERGENS,MenuSession,newMenu,normalizeMenu,hasDishes,followingDate} from "./session.js";
 import {renderMenus,canvasesToPDF,PDF_WIDTH} from "./pdf.js";
 import {allergenSymbolSVG} from "./allergen-symbols.js";
 
@@ -116,7 +116,16 @@ function saveMenu(event){
     }
     outcome=session.save(menu,{replace:true});
   }
-  editingId=null;resetDraft();renderList();status("Menú incorporado a esta sesión.");
+  const wasEditing=Boolean(editingId);
+  const nextDate=(!wasEditing && $("concatenate").checked)
+    ? followingDate(menu.date,session.items.map(item=>item.date))
+    : menu.date;
+  editingId=null;
+  loadDraft(newMenu(nextDate));
+  renderList();
+  status(!wasEditing && $("concatenate").checked
+    ? "Menú guardado. Fecha avanzada automáticamente al "+formatDate(nextDate)+"."
+    : "Menú guardado correctamente.");
 }
 function openAllergens(prefix,index){
   selected={prefix,index};
