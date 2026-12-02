@@ -12,6 +12,27 @@ const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">"
 
 const allergenWarningIcon = '<svg aria-hidden="true" focusable="false" width="23" height="23" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2.8 22 20.4H2L12 2.8Z" fill="#184a8b"/><path d="M12 8.2V14.6" stroke="white" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.2" fill="white"/></svg>';
 
+// Misma agrupación que Android: 3-2-2-2, conservando el prefijo "+" cuando exista.
+export function formatReservationPhone(value){
+  const raw=String(value??"").trim();
+  const digits=raw.replace(/\D/g,"");
+  const groups=[3,2,2,2];let at=0;const parts=[];
+  for(const length of groups){if(at>=digits.length)break;parts.push(digits.slice(at,at+length));at+=length;}
+  if(at<digits.length)parts.push(digits.slice(at));
+  return (raw.startsWith("+")?"+":"")+parts.join(" ");
+}
+function formatPhoneInput(input){
+  const old=input.value,caret=input.selectionStart??old.length;
+  const before=old.slice(0,caret).replace(/\D/g,"").length;
+  const next=formatReservationPhone(old);
+  if(next===old)return;
+  input.value=next;
+  let position=0,seen=0;
+  if(before){for(let i=0;i<next.length;i++){if(/\d/.test(next[i]))seen++;if(seen===before){position=i+1;break;}}}
+  else position=next.startsWith("+")?1:0;
+  try{input.setSelectionRange(position,position)}catch{}
+}
+
 const SpeechAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
 let activeRecognition=null;
 function startDictation(prefix,index){
@@ -68,7 +89,7 @@ function loadDraft(menu){
   }
   $("member-price").value=String(draft.memberPrice);
   $("nonmember-price").value=String(draft.nonMemberPrice);
-  $("phone").value=draft.phone;
+  $("phone").value=formatReservationPhone(draft.phone);
   updateTriggers();
   $("save-menu").textContent=editingId?"Guardar modificaciones":"Añadir menú";
 }
@@ -76,7 +97,7 @@ function collectDraft(){
   draft.date=$("date").value;
   draft.memberPrice=Number($("member-price").value);
   draft.nonMemberPrice=Number($("nonmember-price").value);
-  draft.phone=$("phone").value.trim();
+  draft.phone=formatReservationPhone($("phone").value);
   for(const [prefix,fields] of dishGroups){
     draft[fields]=[0,1,2].map(i=>$(`${prefix}-${i}`).value);
   }
@@ -210,12 +231,27 @@ async function share(){
   }catch(error){if(error.name!=="AbortError")status("No se pudo compartir: "+error.message)}
 }
 initializeRows();loadDraft(draft);renderList();
+$("phone").addEventListener("input",event=>formatPhoneInput(event.currentTarget));
 $("menu-form").addEventListener("submit",saveMenu);
 $("reset-form").addEventListener("click",()=>{if(window.confirm("¿Vaciar el formulario? Los menús añadidos a la sesión se conservarán."))resetDraft()});
 $("preview").addEventListener("click",preview);
 $("close-preview").addEventListener("click",()=>$("preview-dialog").close());
 $("zoom-out").addEventListener("click",()=>{zoom=Math.max(.25,zoom-.15);applyZoom()});
 $("zoom-in").addEventListener("click",()=>{zoom=Math.min(2.5,zoom+.15);applyZoom()});
+// Pinza táctil sobre el cartel, como la vista previa Android.
+let initialPinchDistance=null,initialPinchZoom=null;
+const previewArea=$("preview-pages");
+const distance=touches=>Math.hypot(touches[0].clientX-touches[1].clientX,touches[0].clientY-touches[1].clientY);
+previewArea.addEventListener("touchstart",event=>{
+  if(event.touches.length===2){initialPinchDistance=distance(event.touches);initialPinchZoom=zoom;}
+},{passive:true});
+previewArea.addEventListener("touchmove",event=>{
+  if(event.touches.length!==2||!initialPinchDistance||!initialPinchZoom)return;
+  event.preventDefault();
+  zoom=Math.max(.25,Math.min(2.5,initialPinchZoom*distance(event.touches)/initialPinchDistance));
+  applyZoom();
+},{passive:false});
+previewArea.addEventListener("touchend",event=>{if(event.touches.length<2){initialPinchDistance=null;initialPinchZoom=null;}},{passive:true});
 $("share-pdf").addEventListener("click",share);
 if("serviceWorker"in navigator&&location.protocol==="https:"){
   navigator.serviceWorker.register("./sw.js").catch(()=>{});
