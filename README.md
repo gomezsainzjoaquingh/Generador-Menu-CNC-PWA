@@ -1,5 +1,15 @@
 # Generador de Menús CNC — PWA pública
 
+## Cambios v1.15.8 (2 de diciembre de 2026)
+
+- Vista previa basada en el layout de Android v1.15.3: cartel con desplazamiento y acciones al pie. Botones azul CNC (52 px): Cerrar, Compartir (icono Android de nodos) y Publicar (globo original), desactivado sin permisos.
+- Zoom de pinza en Safari y controles discretos de acercar/alejar.
+- Máscara del teléfono 3-2-2-2, con mantenimiento de la posición del cursor y formato coherente en cartel.
+- Sin opción Guardar PDF. La acción Compartir sigue utilizando el menú nativo cuando el navegador lo permite.
+- La PWA continúa pública y sin autenticación: nunca se debe publicar el menú real hasta implementar el control de activación en WordPress.
+
+
+
 ## Piloto v1.15.5 — 2 de diciembre de 2026
 
 Correcciones incorporadas:
