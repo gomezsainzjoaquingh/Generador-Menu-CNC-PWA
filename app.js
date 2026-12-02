@@ -198,12 +198,6 @@ async function preview(){
   }catch(e){status(e.message)}
   finally{$("preview").disabled=false}
 }
-function download(){
-  if(!currentPDF)return;
-  const url=URL.createObjectURL(currentPDF);
-  const a=document.createElement("a");a.href=url;a.download="Menu_CNC_Piloto.pdf";document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),2000);
-}
 async function share(){
   if(!currentPDF)return;
   const file=new File([currentPDF],"Menu_CNC_Piloto.pdf",{type:"application/pdf"});
@@ -211,8 +205,7 @@ async function share(){
     if(navigator.canShare?.({files:[file]})){
       await navigator.share({files:[file],title:"Menú CNC"});
     }else{
-      download();
-      status("El navegador no admite compartir archivos; se ha preparado la descarga del PDF.");
+      status("Este navegador no admite compartir el PDF directamente.");
     }
   }catch(error){if(error.name!=="AbortError")status("No se pudo compartir: "+error.message)}
 }
@@ -224,7 +217,6 @@ $("close-preview").addEventListener("click",()=>$("preview-dialog").close());
 $("zoom-out").addEventListener("click",()=>{zoom=Math.max(.25,zoom-.15);applyZoom()});
 $("zoom-in").addEventListener("click",()=>{zoom=Math.min(2.5,zoom+.15);applyZoom()});
 $("share-pdf").addEventListener("click",share);
-$("download-pdf").addEventListener("click",download);
 if("serviceWorker"in navigator&&location.protocol==="https:"){
   navigator.serviceWorker.register("./sw.js").catch(()=>{});
 }
