@@ -11,13 +11,13 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="apple-touch-icon" href="./assets/icon.svg">
-  <link rel="stylesheet" href="./styles.css?v=1.15.7">
-  <title>Generador de Menús CNC — Piloto v1.15.7</title>
+  <link rel="stylesheet" href="./styles.css?v=1.15.8">
+  <title>Generador de Menús CNC — Piloto v1.15.8</title>
 </head>
 <body>
   <header class="topbar">
     <img src="./assets/icon.svg" width="48" height="48" alt="">
-    <div><h1>Generador de Menús CNC</h1><p>Piloto web para iPhone · v1.15.7</p></div>
+    <div><h1>Generador de Menús CNC</h1><p>Piloto web para iPhone · v1.15.8</p></div>
   </header>
   <main>
     <div class="notice" role="status"><strong>Modo de pruebas.</strong> Acceso público de demostración sin autenticación. No introduzcas datos privados. Puedes elaborar, previsualizar y compartir PDF de prueba. La publicación en la web del club está desactivada. No se guardan menús entre sesiones.</div>
@@ -54,20 +54,25 @@
       <div class="actions"><button type="submit" class="primary">Aceptar</button></div>
     </form>
   </dialog>
-  <dialog id="preview-dialog" class="preview-dialog">
-    <div class="preview-head">
-      <h2>Vista previa</h2>
-      <button id="close-preview" aria-label="Cerrar vista previa" type="button">Cerrar</button>
+  <dialog id="preview-dialog" class="preview-dialog" aria-label="Vista previa del menú">
+    <div class="preview-shell">
+      <div id="preview-pages" class="preview-pages" aria-label="Carteles de menús. Desliza para recorrerlos y pellizca para ampliar."></div>
+      <div class="preview-zoom" aria-label="Controles de zoom">
+        <button type="button" id="zoom-out" aria-label="Alejar cartel">−</button>
+        <span id="zoom-value" aria-live="polite">100 %</span>
+        <button type="button" id="zoom-in" aria-label="Acercar cartel">+</button>
+      </div>
+      <div class="preview-footer" aria-label="Acciones de vista previa">
+        <button type="button" id="close-preview" class="preview-action preview-close">Cerrar</button>
+        <button type="button" id="share-pdf" class="preview-action preview-icon" aria-label="Compartir PDF" title="Compartir PDF">
+          <svg viewBox="0 0 24 24" width="27" height="27" aria-hidden="true" fill="currentColor"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.03-.47-.09-.7l7.05-4.11C16.5 7.69 17.21 8 18 8a3 3 0 1 0-3-3c0 .24.03.47.09.7L8.04 9.81A2.99 2.99 0 0 0 6 9a3 3 0 0 0 0 6c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65a2.92 2.92 0 1 0 2.92-2.92z"/></svg>
+        </button>
+        <button type="button" id="publish-preview" class="preview-action preview-icon" aria-label="Publicar en web CNC (desactivado)" title="Publicación desactivada durante las pruebas" disabled>
+          <svg viewBox="0 0 24 24" width="27" height="27" aria-hidden="true" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm6.92 6h-2.95c-.32-1.25-.81-2.45-1.47-3.56A8.06 8.06 0 0 1 18.92 8zM12 4c.83 1.2 1.48 2.54 1.88 4h-3.76c.4-1.46 1.05-2.8 1.88-4zM4.26 14A7.82 7.82 0 0 1 4 12c0-.69.09-1.36.26-2h3.38a16.6 16.6 0 0 0 0 4H4.26zM5.08 16h2.95c.32 1.25.81 2.45 1.47 3.56A8.06 8.06 0 0 1 5.08 16zM8.03 8H5.08A8.06 8.06 0 0 1 9.5 4.44C8.84 5.55 8.35 6.75 8.03 8zM12 20c-.83-1.2-1.48-2.54-1.88-4h3.76c-.4 1.46-1.05 2.8-1.88 4zM14.34 14H9.66a14.7 14.7 0 0 1 0-4h4.68a14.7 14.7 0 0 1 0 4zM14.5 19.56c.66-1.11 1.15-2.31 1.47-3.56h2.95a8.06 8.06 0 0 1-4.42 3.56zM16.36 14a16.6 16.6 0 0 1 0-4h3.38c.17.64.26 1.31.26 2s-.09 1.36-.26 2h-3.38z"/></svg>
+        </button>
+      </div>
     </div>
-    <div class="preview-tools">
-      <button type="button" id="zoom-out" aria-label="Reducir zoom">−</button>
-      <span id="zoom-value">100 %</span>
-      <button type="button" id="zoom-in" aria-label="Aumentar zoom">+</button>
-      <button type="button" id="share-pdf" class="primary">Compartir PDF</button>
-      <button type="button" disabled title="Disponible tras validación y conexión con WordPress">Publicar en web (desactivado)</button>
-    </div>
-    <div id="preview-pages" class="preview-pages"></div>
   </dialog>
-  <script type="module" src="./app.js?v=1.15.7"></script>
+  <script type="module" src="./app.js?v=1.15.8"></script>
 </body>
 </html>
